@@ -70,3 +70,38 @@ RUN echo 'export/android/debug_keystore_pass = "android"' >> ~/.config/godot/edi
 RUN echo 'export/android/force_system_user = false' >> ~/.config/godot/editor_settings-3.tres
 RUN echo 'export/android/timestamping_authority_url = ""' >> ~/.config/godot/editor_settings-3.tres
 RUN echo 'export/android/shutdown_adb_on_exit = true' >> ~/.config/godot/editor_settings-3.tres
+
+# Display-capable Godot build for Xvfb tests. The default `godot` on PATH stays
+# the headless build. This layer adds the Xvfb/Mesa/X11 packages and the
+# official Godot X11 editor build (same setup as the monkey-game script
+# Tools/CILocalRun/setupSplatMapPainterDisplayTests.sh).
+ARG GODOT_X11_VERSION="3.5.3-stable"
+ARG GODOT_X11_PLATFORM="x11.64"
+ARG GODOT_X11_DIR="/opt/godot_x11"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    xvfb \
+    xauth \
+    libgl1-mesa-dri \
+    libgl1-mesa-glx \
+    libglu1-mesa \
+    libxcursor1 \
+    libxinerama1 \
+    libxrandr2 \
+    libxi6 \
+    libxext6 \
+    libxfixes3 \
+    libx11-6 \
+    libfontconfig1 \
+    libasound2 \
+    libpulse0 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN wget -q -O /tmp/godot_x11.zip https://github.com/godotengine/godot/releases/download/${GODOT_X11_VERSION}/Godot_v${GODOT_X11_VERSION}_${GODOT_X11_PLATFORM}.zip \
+    && mkdir -p ${GODOT_X11_DIR} \
+    && unzip -q -o /tmp/godot_x11.zip -d ${GODOT_X11_DIR} \
+    && rm -f /tmp/godot_x11.zip \
+    && chmod +x ${GODOT_X11_DIR}/Godot_v${GODOT_X11_VERSION}_${GODOT_X11_PLATFORM} \
+    && ln -s ${GODOT_X11_DIR}/Godot_v${GODOT_X11_VERSION}_${GODOT_X11_PLATFORM} /usr/local/bin/godot-x11
+
+ENV GODOT_X11_BIN="${GODOT_X11_DIR}/Godot_v${GODOT_X11_VERSION}_${GODOT_X11_PLATFORM}"
